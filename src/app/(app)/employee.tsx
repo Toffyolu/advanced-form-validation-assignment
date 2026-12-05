@@ -15,8 +15,8 @@ import {
 } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 
-import { employeeSchema, type EmployeeFormData } from '../forms/employeeSchema';
-import { styles } from '../forms/formStyles';
+import { employeeSchema, type EmployeeFormData } from '../../forms/employeeSchema';
+import { styles } from '../../forms/formStyles';
 
 const fields: {
   name: keyof EmployeeFormData;
