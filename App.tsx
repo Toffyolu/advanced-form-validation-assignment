@@ -38,11 +38,11 @@ const signUpSchema = z
 type SignUpFormData = z.infer<typeof signUpSchema>;
 
 const signInSchema = z.object({
-  email: z.email('Please enter a valid email address'),
+  email: z.string().trim().pipe(z.email('Please enter a valid email address')),
 
   password: z
     .string()
-    .min(8, 'Password must be at least 8 characters'),
+    .min(1, 'Please enter your password'),
 });
 
 type SignInFormData = z.infer<typeof signInSchema>;
@@ -295,7 +295,7 @@ function SignInScreen({
   const {
     control,
     handleSubmit,
-    formState: { errors, isValid },
+    formState: { errors, isValid, isSubmitting },
   } = useForm<SignInFormData>({
     resolver: zodResolver(signInSchema),
     mode: 'onChange',
@@ -306,8 +306,22 @@ function SignInScreen({
     },
   });
 
-  const onSubmit = (data: SignInFormData) => {
-    console.log('Sign-In Data:', data);
+  const [authError, setAuthError] = useState('');
+
+  const onSubmit = async ({ email, password }: SignInFormData) => {
+    setAuthError('');
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error?.code === 'invalid_credentials') {
+        setAuthError('Email or password is incorrect.');
+      } else if (error?.code === 'email_not_confirmed') {
+        setAuthError('Check your inbox and confirm your email before signing in.');
+      } else if (error) {
+        setAuthError('Could not sign in. Check your connection and try again.');
+      }
+    } catch {
+      setAuthError('Could not sign in. Check your connection and try again.');
+    }
   };
 
   return (
@@ -379,22 +393,28 @@ function SignInScreen({
         )}
       />
 
+      {authError !== '' && (
+        <Text accessibilityRole="alert" style={styles.errorText}>{authError}</Text>
+      )}
+
       <Pressable
-        style={[
-          styles.button,
-          !isValid && styles.buttonDisabled,
-        ]}
-       onPress={() => handleSubmit(onSubmit)()}
-        disabled={!isValid}
+        accessibilityRole="button"
+        accessibilityState={{ busy: isSubmitting, disabled: !isValid || isSubmitting }}
+        style={[styles.button, (!isValid || isSubmitting) && styles.buttonDisabled]}
+        onPress={() => void handleSubmit(onSubmit)()}
+        disabled={!isValid || isSubmitting}
       >
-        <Text style={styles.buttonText}>
-          Sign In
-        </Text>
+        {isSubmitting ? (
+          <ActivityIndicator accessibilityLabel="Signing in" color="#fff" />
+        ) : (
+          <Text style={styles.buttonText}>Sign In</Text>
+        )}
       </Pressable>
 
       <Pressable
         style={styles.switchButton}
         onPress={onSwitchToSignUp}
+        disabled={isSubmitting}
       >
         <Text style={styles.switchText}>
           Need an account? Sign Up

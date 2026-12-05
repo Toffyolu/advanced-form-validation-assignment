@@ -17,6 +17,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 
 import { employeeSchema, type EmployeeFormData } from '../../forms/employeeSchema';
 import { styles } from '../../forms/formStyles';
+import { supabase } from '../../lib/supabase';
 
 const fields: {
   name: keyof EmployeeFormData;
@@ -35,6 +36,8 @@ const fields: {
 
 export default function EmployeeInformationScreen() {
   const headerHeight = useHeaderHeight();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
   const [focusedField, setFocusedField] = useState<keyof EmployeeFormData | null>(null);
   const { control, handleSubmit, formState: { isValid, isSubmitting, isSubmitSuccessful }, reset } =
     useForm<EmployeeFormData>({
@@ -51,6 +54,19 @@ export default function EmployeeInformationScreen() {
     });
 
   const canSubmit = isValid && !isSubmitting && !isSubmitSuccessful;
+
+  async function signOut() {
+    setSigningOut(true);
+    setSignOutError('');
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+    } catch {
+      setSignOutError('Could not sign out. Please try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <KeyboardAvoidingView
@@ -121,6 +137,18 @@ export default function EmployeeInformationScreen() {
           >
             <Text style={styles.buttonText}>Submit Employee Information</Text>
           </Pressable>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ busy: signingOut, disabled: signingOut }}
+          style={styles.switchButton}
+          disabled={signingOut}
+          onPress={signOut}
+        >
+          <Text style={styles.switchText}>{signingOut ? 'Signing out…' : 'Sign Out'}</Text>
+        </Pressable>
+        {signOutError !== '' && (
+          <Text accessibilityRole="alert" style={styles.errorText}>{signOutError}</Text>
         )}
       </ScrollView>
     </KeyboardAvoidingView>
